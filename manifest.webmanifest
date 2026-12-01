@@ -1,0 +1,32 @@
+{
+  "id": "./",
+  "name": "Bura Luka",
+  "short_name": "Bura Luka",
+  "description": "Originalni jadranski otvoreni svijet za mobitel, potpuno igriv bez interneta.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "theme_color": "#101419",
+  "background_color": "#101419",
+  "icons": [
+    {
+      "src": "./assets/icons/pwa-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./assets/icons/pwa-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./assets/icons/pwa-maskable-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

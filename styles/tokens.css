@@ -1,0 +1,46 @@
+:root {
+  --bg-canvas: #0f1419;
+  --surface-panel: rgba(16, 21, 28, 0.92);
+  --surface-elevated: rgba(24, 31, 41, 0.96);
+  --surface-button: rgba(20, 26, 34, 0.88);
+  --surface-button-active: rgba(230, 168, 50, 0.94);
+
+  --border-hairline: rgba(245, 242, 235, 0.14);
+  --border-strong: rgba(230, 168, 50, 0.55);
+
+  --ink-primary: #f5f2eb;
+  --ink-muted: #b6b1a6;
+  --ink-dark: #101419;
+
+  --accent-amber: #e6a832;
+  --accent-sea: #25b2b8;
+  --accent-danger: #d94a3d;
+  --accent-health: #3fb97c;
+  --accent-armor: #4e9ae6;
+
+  --font-display: 'Avenir Next', 'SF Pro Display', 'Segoe UI', system-ui, sans-serif;
+  --font-sans: 'SF Pro Text', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --font-mono: 'SF Mono', 'Cascadia Mono', ui-monospace, monospace;
+
+  --text-scale: 1;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+
+  --ease-settle: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+html.text-large {
+  --text-scale: 1.16;
+}
+
+html.colorblind-hud {
+  --accent-health: #33a3ff;
+  --accent-danger: #ff8c24;
+  --accent-amber: #ffe047;
+}

@@ -1,0 +1,346 @@
+<!doctype html>
+<html lang="hr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <title>Bura Luka</title>
+    <meta name="description" content="Originalna jadranska 3D akcijska igra otvorenog svijeta, potpuno igriva bez interneta." />
+    <meta name="theme-color" content="#101419" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Bura Luka" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="./assets/icons/apple-touch-icon.png" />
+    <link rel="icon" type="image/svg+xml" href="./assets/icons/icon.svg" />
+    <link rel="stylesheet" href="./styles/tokens.css" />
+    <link rel="stylesheet" href="./styles/app.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "./vendor/three/three.module.js",
+          "three/addons/": "./vendor/three/addons/"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <div id="viewport-mount"></div>
+
+    <!-- Portrait Orientation Blocker -->
+    <div id="portrait-overlay" role="alert">
+      <div class="portrait-icon"><div class="portrait-icon-dot"></div></div>
+      <h2 data-i18n="rotate_title">Okrenite telefon vodoravno</h2>
+      <p data-i18n="rotate_body">Bura Luka igra se isključivo u vodoravnom položaju.</p>
+    </div>
+
+    <!-- WebGL Unavailable Fallback -->
+    <div id="webgl-fallback" class="modal-backdrop hidden">
+      <div class="modal-card">
+        <h2 class="modal-title" data-i18n="webgl_title">3D prikaz nije dostupan</h2>
+        <p data-i18n="webgl_body"></p>
+        <button id="btn-webgl-retry" class="btn-primary" data-i18n="webgl_retry">Pokušaj ponovo</button>
+      </div>
+    </div>
+
+    <!-- WebGL Context Lost Banner -->
+    <div id="context-banner" class="toast-banner hidden">
+      <span data-i18n="context_lost"></span>
+    </div>
+
+    <!-- Cutscene Letterbox -->
+    <div id="cutscene-letterbox" class="cutscene-letterbox hidden">
+      <div class="letterbox-bar"></div>
+      <div class="letterbox-bar"></div>
+    </div>
+
+    <!-- Center Aim Reticle & Damage Direction Arc -->
+    <div id="hud-reticle" class="hud-reticle hidden"></div>
+    <div id="hud-damage-arc" class="hud-damage-arc"></div>
+    <div id="hud-context-prompt" class="context-prompt hidden"></div>
+    <div id="hud-subtitles" class="subtitle-bar hidden"></div>
+
+    <!-- Landscape HUD -->
+    <div id="hud-layer">
+      <div class="hud-row-top">
+        <div class="hud-top-left">
+          <div class="minimap-frame">
+            <canvas id="minimap-canvas" width="192" height="192"></canvas>
+          </div>
+          <div class="hud-panel stat-bars">
+            <div class="hud-meta tabular">
+              <span id="hud-district" data-i18n="district_harbor">Luka i Riva</span>
+              <span aria-hidden="true">·</span>
+              <span id="hud-tod-label" data-i18n="tod_golden">Zlatni sat</span>
+            </div>
+            <div class="hud-meta tabular">
+              <strong id="hud-cash" class="tabular">250,00 €</strong>
+              <span aria-hidden="true">·</span>
+              <span id="hud-quality-label" data-i18n="quality_medium">Srednja</span>
+            </div>
+            <div class="hud-meta tabular">
+              <span data-i18n="hud_health">Zdravlje</span>
+              <span id="hud-health-val">100</span>
+            </div>
+            <div class="stat-bar-track"><div id="hud-health-fill" class="stat-bar-fill health" style="transform: scaleX(1);"></div></div>
+            <div class="hud-meta tabular">
+              <span data-i18n="hud_armor">Pancirka</span>
+              <span id="hud-armor-val">25</span>
+            </div>
+            <div class="stat-bar-track"><div id="hud-armor-fill" class="stat-bar-fill armor" style="transform: scaleX(0.25);"></div></div>
+          </div>
+        </div>
+
+        <div class="hud-top-center">
+          <div id="hud-wanted" class="wanted-badge hidden">★☆☆☆☆</div>
+          <div id="hud-objective" class="objective-pill"></div>
+        </div>
+
+        <div class="hud-top-right">
+          <div class="hud-controls-row">
+            <button id="btn-hud-phone" class="btn-primary" data-i18n="ctrl_phone">Mobitel</button>
+            <button id="btn-hud-weather" data-i18n="weather_cycle">Vrijeme</button>
+            <button id="btn-hud-unstuck" data-i18n="prompt_unstuck">Vrati na cestu</button>
+            <button id="btn-install-pwa" class="btn-primary hidden" data-i18n="menu_install_pwa">Instaliraj</button>
+            <button id="btn-hud-pause" data-i18n="menu_pause">Pauza</button>
+          </div>
+          <div class="weapon-chip tabular">
+            <span id="hud-weapon-name">Pištolj</span>
+            <strong id="hud-weapon-ammo">12 / 48</strong>
+            <span id="hud-speed" class="hidden">0 km/h</span>
+          </div>
+          <div id="hud-kill-feed" class="kill-feed"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Menu Modal -->
+    <div id="main-menu-modal" class="modal-backdrop" role="dialog" aria-modal="true">
+      <div class="modal-card">
+        <div class="modal-header">
+          <div>
+            <h1 class="modal-title" data-i18n="app_title">Bura Luka</h1>
+            <div class="hud-meta" data-i18n="app_subtitle">Kaštel Bura · Otvoreni grad</div>
+          </div>
+        </div>
+        <div class="menu-actions">
+          <button id="btn-menu-continue" class="btn-primary" data-i18n="menu_continue">Nastavi igru</button>
+          <button id="btn-menu-new" data-i18n="menu_new_game">Nova igra</button>
+          <button id="btn-menu-settings" data-i18n="menu_settings">Postavke</button>
+        </div>
+        <p class="disclaimer-text" data-i18n="menu_disclaimer"></p>
+      </div>
+    </div>
+
+    <!-- Pause Modal -->
+    <div id="pause-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h2 class="modal-title" data-i18n="menu_pause">Pauza</h2>
+          <button id="btn-pause-resume" class="btn-primary" data-i18n="menu_resume">Nastavi</button>
+        </div>
+        <div class="menu-actions">
+          <button id="btn-pause-daynight" data-i18n="menu_prototype_day">Dan / Noć</button>
+          <button id="btn-pause-quality" data-i18n="menu_quality_cycle">Kvaliteta</button>
+          <button id="btn-pause-save" data-i18n="save_manual">Spremi odmah</button>
+          <button id="btn-pause-settings" data-i18n="menu_settings">Postavke</button>
+        </div>
+        <p class="disclaimer-text" data-i18n="menu_disclaimer"></p>
+      </div>
+    </div>
+
+    <!-- Burner Phone Modal -->
+    <div id="phone-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="modal-card phone-card">
+        <div class="modal-header">
+          <h2 class="modal-title" data-i18n="phone_title">Mobitel</h2>
+          <button id="btn-phone-close" data-i18n="menu_close">Zatvori</button>
+        </div>
+        <div class="phone-tabs">
+          <button data-phone-tab="map" data-i18n="phone_tab_map">Karta</button>
+          <button data-phone-tab="missions" data-i18n="phone_tab_missions">Misije</button>
+          <button data-phone-tab="activities" data-i18n="phone_tab_activities">Poslovi</button>
+          <button data-phone-tab="bank" data-i18n="phone_tab_bank">Račun</button>
+          <button id="btn-phone-settings" data-i18n="phone_tab_settings">Postavke</button>
+        </div>
+        <div id="phone-pane-map" class="phone-map-wrap">
+          <canvas id="phone-map-canvas" width="380" height="380"></canvas>
+          <div class="hud-controls-row">
+            <span class="hud-meta" data-i18n="phone_map_hint"></span>
+            <button id="btn-phone-gps-clear" data-i18n="phone_gps_clear">Ukloni rutu</button>
+          </div>
+        </div>
+        <div id="phone-pane-missions" class="hidden">
+          <div id="phone-missions-list"></div>
+        </div>
+        <div id="phone-pane-activities" class="hidden">
+          <div id="phone-activities-list"></div>
+        </div>
+        <div id="phone-pane-bank" class="hidden">
+          <div class="setting-row">
+            <span data-i18n="phone_balance">Stanje računa</span>
+            <strong id="phone-bank-balance" class="tabular"></strong>
+          </div>
+          <h3 class="hud-meta" data-i18n="phone_properties">Nekretnine</h3>
+          <div id="phone-properties-list"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Shop / Garage Modal -->
+    <div id="shop-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="modal-card">
+        <div class="modal-header">
+          <div>
+            <h2 id="shop-title" class="modal-title">Trgovina</h2>
+            <div id="shop-cash" class="hud-meta tabular"></div>
+          </div>
+          <button id="btn-shop-close" data-i18n="menu_close">Zatvori</button>
+        </div>
+        <div id="shop-list"></div>
+      </div>
+    </div>
+
+    <!-- Busted / Wasted Status Modal -->
+    <div id="status-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="modal-card">
+        <h2 id="status-title" class="modal-title">ONESVJEŠTEN</h2>
+        <p id="status-desc"></p>
+        <button id="btn-status-respawn" class="btn-primary" data-i18n="status_respawn">Nastavi</button>
+      </div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div id="settings-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h2 class="modal-title" data-i18n="settings_title">Postavke</h2>
+          <button id="btn-settings-close" data-i18n="menu_close">Zatvori</button>
+        </div>
+
+        <div class="settings-grid">
+          <label class="setting-row">
+            <span data-i18n="setting_language">Jezik</span>
+            <select id="set-lang">
+              <option value="hr" data-i18n="lang_hr">Hrvatski</option>
+              <option value="en" data-i18n="lang_en">English</option>
+            </select>
+          </label>
+
+          <label class="setting-row">
+            <span data-i18n="setting_quality">Kvaliteta prikaza</span>
+            <select id="set-quality">
+              <option value="auto" data-i18n="quality_auto">Automatski</option>
+              <option value="low" data-i18n="quality_low">Niska</option>
+              <option value="medium" data-i18n="quality_medium">Srednja</option>
+              <option value="high" data-i18n="quality_high">Visoka</option>
+            </select>
+          </label>
+
+          <label class="setting-row">
+            <span data-i18n="setting_sound">Zvuk</span>
+            <select id="set-sound">
+              <option value="false" data-i18n="off">Isključeno</option>
+              <option value="true" data-i18n="on">Uključeno</option>
+            </select>
+          </label>
+
+          <label class="setting-row">
+            <span data-i18n="setting_haptics">Vibracija</span>
+            <select id="set-haptics">
+              <option value="true" data-i18n="on">Uključeno</option>
+              <option value="false" data-i18n="off">Isključeno</option>
+            </select>
+          </label>
+
+          <label class="setting-row">
+            <span data-i18n="setting_blood">Krv</span>
+            <select id="set-blood">
+              <option value="off" data-i18n="blood_off">Isključeno</option>
+              <option value="reduced" data-i18n="blood_reduced">Smanjeno</option>
+              <option value="full" data-i18n="blood_full">Puno</option>
+            </select>
+          </label>
+
+          <label class="setting-row">
+            <span data-i18n="setting_aim_assist">Pomoć pri nišanjenju</span>
+            <select id="set-aim-assist">
+              <option value="true" data-i18n="on">Uključeno</option>
+              <option value="false" data-i18n="off">Isključeno</option>
+            </select>
+          </label>
+
+          <label class="setting-row">
+            <span data-i18n="setting_left_handed">Kontrole za ljevake</span>
+            <select id="set-left-handed">
+              <option value="false" data-i18n="off">Isključeno</option>
+              <option value="true" data-i18n="on">Uključeno</option>
+            </select>
+          </label>
+
+          <label class="setting-row">
+            <span data-i18n="setting_tilt_steer">Upravljanje nagibom</span>
+            <select id="set-tilt-steer">
+              <option value="false" data-i18n="off">Isključeno</option>
+              <option value="true" data-i18n="on">Uključeno</option>
+            </select>
+          </label>
+
+          <label class="setting-row">
+            <span data-i18n="setting_text_scale">Veličina teksta</span>
+            <select id="set-text-scale">
+              <option value="normal" data-i18n="text_scale_normal">Normalno</option>
+              <option value="large" data-i18n="text_scale_large">Veće</option>
+            </select>
+          </label>
+
+          <label class="setting-row">
+            <span data-i18n="setting_colorblind">Prilagodba za daltonizam</span>
+            <select id="set-colorblind">
+              <option value="false" data-i18n="off">Isključeno</option>
+              <option value="true" data-i18n="on">Uključeno</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="hud-controls-row">
+          <button id="btn-export-save" data-i18n="save_export">Izvezi spremu (JSON)</button>
+          <label class="hud-panel" style="cursor:pointer;">
+            <span data-i18n="save_import">Uvezi spremu (JSON)</span>
+            <input id="input-import-save" type="file" accept="application/json" style="display:none;" />
+          </label>
+          <span id="import-status" class="hud-meta"></span>
+        </div>
+
+        <p class="disclaimer-text" data-i18n="menu_disclaimer"></p>
+      </div>
+    </div>
+
+    <!-- iOS Install Guide Modal -->
+    <div id="ios-install-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h2 class="modal-title" data-i18n="menu_install_ios_title"></h2>
+          <button id="btn-ios-close" data-i18n="menu_close">Zatvori</button>
+        </div>
+        <p data-i18n="menu_install_ios_steps"></p>
+      </div>
+    </div>
+
+    <!-- SW Update Toast -->
+    <div id="sw-toast" class="toast-banner hidden">
+      <span data-i18n="sw_update_ready"></span>
+      <button id="btn-sw-reload" class="btn-primary" data-i18n="sw_update_reload"></button>
+    </div>
+
+    <!-- Storage Warning Toast -->
+    <div id="storage-toast" class="toast-banner hidden">
+      <span data-i18n="storage_warning"></span>
+    </div>
+
+    <!-- Generic Game Toast -->
+    <div id="game-toast" class="toast-banner hidden"></div>
+
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>

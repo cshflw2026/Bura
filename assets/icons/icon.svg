@@ -1,0 +1,7 @@
+<svg viewBox="0 0 128 128" width="128" height="128">
+  <rect width="128" height="128" rx="24" fill="#12202c"/>
+  <circle cx="64" cy="54" r="28" fill="#e6a832"/>
+  <path d="M56 88 L59 38 L69 38 L72 88 Z" fill="#f3ead8"/>
+  <rect x="57" y="31" width="14" height="8" rx="2" fill="#ffd970"/>
+  <path d="M14 88 Q38 82 64 88 T114 88 L114 114 L14 114 Z" fill="#167c8c"/>
+</svg>
